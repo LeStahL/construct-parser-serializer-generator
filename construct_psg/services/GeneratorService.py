@@ -102,6 +102,12 @@ class GeneratorService:
 
         return stack
 
+    def isBoolean(self, subcon: Subconstruct) -> bool:
+        # Construct exports Flag as a singleton, not a class.
+        return type(subcon) is type(Flag) or (
+            type(subcon) is FormatField and subcon.fmtstr[1] == '?'
+        )
+
     def cType(self, subcon: Subconstruct) -> str:
         name = ""
         if type(subcon) is Renamed:
@@ -110,6 +116,8 @@ class GeneratorService:
 
         if type(subcon) in [Struct, Enum]:
             return self.caseConversionService.convertToSnake(name) + '_t'
+        elif self.isBoolean(subcon):
+            return 'bool'
         elif type(subcon) is FormatField:
             if subcon.fmtstr[0] in ['=', '<', '>']:
                 prefix = 'u' if subcon.fmtstr[1].isupper() else ''
@@ -139,6 +147,8 @@ class GeneratorService:
         if type(subcon) is Renamed:
             subcon = subcon.subcon
 
+        if self.isBoolean(subcon):
+            return '%d'
         if type(subcon) is FormatField:
             if subcon.fmtstr[0] in ['=', '<', '>']:
                 if subcon.fmtstr[1] == 'h':
@@ -172,6 +182,8 @@ class GeneratorService:
             return self.caseConversionService.convertToSnake(name) + '_t'
         elif type(subcon) is Enum:
             return 'int'
+        elif self.isBoolean(subcon):
+            return 'bool'
         elif type(subcon) is FormatField:
             if subcon.fmtstr[0] in ['=', '<', '>']:
                 prefix = 'u' if subcon.fmtstr[1].isupper() else ''
@@ -196,6 +208,8 @@ class GeneratorService:
             return self.caseConversionService.convertToPascal(name)
         elif type(subcon) is Enum:
             return self.caseConversionService.convertToPascal(subcon.subcon.name)
+        elif self.isBoolean(subcon):
+            return 'bool'
         elif type(subcon) is FormatField and (
             'b' in subcon.fmtstr.lower() or
             'h' in subcon.fmtstr.lower() or
@@ -227,6 +241,8 @@ class GeneratorService:
 
         if type(subcon) is Struct:
             return self.caseConversionService.convertToPascal(name) + '()'
+        elif self.isBoolean(subcon):
+            return 'False'
         elif type(subcon) is FormatField and (
             'b' in subcon.fmtstr.lower() or
             'h' in subcon.fmtstr.lower() or
@@ -260,6 +276,8 @@ class GeneratorService:
 
         if type(subcon) in [Struct, Enum]:
             return self.caseConversionService.convertToPascal(name)
+        elif self.isBoolean(subcon):
+            return 'boolean'
         elif type(subcon) is FormatField:
             return 'integer'
         elif type(subcon) in [StringEncoded, Bytes]:
@@ -298,6 +316,7 @@ class GeneratorService:
         
         if type(subcon) in [
             FormatField,
+            type(Flag),
         ]:
             return True
 
@@ -318,6 +337,7 @@ class GeneratorService:
         
         if type(subcon) in [
             FormatField,
+            type(Flag),
         ]:
             size += subcon.sizeof()
         else:
@@ -403,6 +423,7 @@ class GeneratorService:
 
         if type(subcon) in [
             FormatField,
+            type(Flag),
             Bytes,
             Array,
         ]:

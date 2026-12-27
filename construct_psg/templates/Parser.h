@@ -22,6 +22,7 @@ void free_{{ caseConversionService.convertToSnake(con.name) }}_t({{ caseConversi
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 #ifdef __linux__
 #include <stddef.h>

@@ -76,7 +76,11 @@ void parse_{{ caseConversionService.convertToSnake(con.name) }}_t({{ caseConvers
     printf("Parsing %s (type %s) at offset %d.\n", "{{ key }}", "{{ generatorService.cType(subcon) }}", (int32_t)offset);
 #endif // DEBUG
         {%- if generatorService.hasComputableSize(subcon) %}
+            {%- if generatorService.isBoolean(subcon) %}
+    {{ generatorService.instance(key, 'instance') }} = source[offset] != 0;
+            {%- else %}
     {{ generatorService.instance(key, 'instance') }} = *({{ generatorService.cType(subcon) }} *)(source + offset);
+            {%- endif %}
     offset += {{ generatorService.computableSize(subcon) }};
 #ifdef DEBUG
     printf("Parsed computable: {{ generatorService.cFormatString(subcon) }}\n", ({{ generatorService.cType(subcon) }}){{ generatorService.instance(key, 'instance') }});
@@ -135,7 +139,11 @@ void serialize_{{ caseConversionService.convertToSnake(con.name) }}_t({{ caseCon
         {%- set subcon = _tree[key] %}
     // {{ key }} with type {{ generatorService.cType(subcon) }}:
         {%- if generatorService.hasComputableSize(subcon) %}
+            {%- if generatorService.isBoolean(subcon) %}
+    target[offset] = {{ generatorService.instance(key, 'instance') }} ? 1 : 0;
+            {%- else %}
     *({{ generatorService.cType(subcon) }} *)(target + offset) = {{ generatorService.instance(key, 'instance') }};
+            {%- endif %}
     offset += {{ generatorService.computableSize(subcon) }};
         {%- else %}
             {%- if generatorService.isString(key, _tree) %}
