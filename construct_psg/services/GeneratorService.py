@@ -372,6 +372,17 @@ class GeneratorService:
             'd' in tree[key].fmtstr.lower()
         )
 
+    def _cFloatByteOrders(self, subcon: Subconstruct) -> dict:
+        # Inspect direct members because tree() can flatten an array to its element type.
+        snake = self.caseConversionService.convertToSnake
+        return {
+            f'{snake(parent.name)}.{snake(field.name)}': field.subcon.fmtstr[0]
+            for parent in self.structStack(subcon)
+            for field in parent.subcons
+            if type(field) is Renamed and type(field.subcon) is FormatField
+            and field.subcon.fmtstr[1] in ('f', 'd')
+        }
+
     def _isStruct(self, subcon: Subconstruct) -> bool:
         return type(subcon) == Struct
 

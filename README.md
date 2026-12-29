@@ -43,6 +43,10 @@ python -m tool -v -o output -n ExampleFormat -i exampleStructInstance -m SimpleC
 
 A header and source file with the parser and serializer will be generated.
 
+The generated C parser and serializer handle scalar `Float32` and `Float64` fields
+in big-endian (`b`), little-endian (`l`), and native (`n`) byte order. They assume
+4-byte IEEE 754 `float` and 8-byte IEEE 754 `double` with the same byte order as
+integers on the target. The C generator does not support `Float16`.
 
 See also the command line argument reference by running the command
 ```

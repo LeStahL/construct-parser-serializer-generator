@@ -7,6 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+{%- set float_orders = generatorService._cFloatByteOrders(info.subcon) %}
+{%- set copy_float = caseConversionService.convertToSnake(info.baseName) ~ '_copy_float' %}
+
 {%- macro generate_destructor(_tree, con) %}
     {%- if generatorService.hasArrayInSubtree(con) %}
 void free_{{ caseConversionService.convertToSnake(con.name) }}_t({{ caseConversionService.convertToSnake(con.name) }}_t *instance) {
@@ -76,7 +79,11 @@ void parse_{{ caseConversionService.convertToSnake(con.name) }}_t({{ caseConvers
     printf("Parsing %s (type %s) at offset %d.\n", "{{ key }}", "{{ generatorService.cType(subcon) }}", (int32_t)offset);
 #endif // DEBUG
         {%- if generatorService.hasComputableSize(subcon) %}
+            {%- if key in float_orders %}
+    {{ copy_float }}(&{{ generatorService.instance(key, 'instance') }}, source + offset, {{ generatorService.computableSize(subcon) }}, '{{ float_orders[key] }}');
+            {%- else %}
     {{ generatorService.instance(key, 'instance') }} = *({{ generatorService.cType(subcon) }} *)(source + offset);
+            {%- endif %}
     offset += {{ generatorService.computableSize(subcon) }};
 #ifdef DEBUG
     printf("Parsed computable: {{ generatorService.cFormatString(subcon) }}\n", ({{ generatorService.cType(subcon) }}){{ generatorService.instance(key, 'instance') }});
@@ -135,7 +142,11 @@ void serialize_{{ caseConversionService.convertToSnake(con.name) }}_t({{ caseCon
         {%- set subcon = _tree[key] %}
     // {{ key }} with type {{ generatorService.cType(subcon) }}:
         {%- if generatorService.hasComputableSize(subcon) %}
+            {%- if key in float_orders %}
+    {{ copy_float }}(target + offset, &{{ generatorService.instance(key, 'instance') }}, {{ generatorService.computableSize(subcon) }}, '{{ float_orders[key] }}');
+            {%- else %}
     *({{ generatorService.cType(subcon) }} *)(target + offset) = {{ generatorService.instance(key, 'instance') }};
+            {%- endif %}
     offset += {{ generatorService.computableSize(subcon) }};
         {%- else %}
             {%- if generatorService.isString(key, _tree) %}
@@ -188,6 +199,25 @@ void serialize_{{ caseConversionService.convertToSnake(con.name) }}_t({{ caseCon
     {{ generate_sizeof( generatorService.subtree(caseConversionService.convertToSnake(_struct.name), generatorService.tree(_struct)), _struct) }}
 {%- endfor %}
 #endif /* {{ caseConversionService.convertToMacro(info.baseName) }}_SIZEOF */
+
+{%- if float_orders %}
+#if defined({{ caseConversionService.convertToMacro(info.baseName) }}_PARSER) || defined({{ caseConversionService.convertToMacro(info.baseName) }}_SERIALIZER)
+static void {{ copy_float }}(void *dest, const void *src, size_t size, char order) {
+    const uint16_t one = 1;
+    const char native_order = *(const unsigned char *)&one ? '<' : '>';
+    if (order == '=' || order == native_order) {
+        memcpy(dest, src, size);
+        return;
+    }
+
+    unsigned char *out = (unsigned char *)dest;
+    const unsigned char *in = (const unsigned char *)src;
+    for (size_t i = 0; i < size; ++i) {
+        out[i] = in[size - 1 - i];
+    }
+}
+#endif
+{%- endif %}
 
 #ifdef {{ caseConversionService.convertToMacro(info.baseName) }}_PARSER
 // Parser-related implementations.
